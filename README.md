@@ -12,12 +12,10 @@ A client-side NeoForge helper for Minecraft **1.21.1**. It adds inventory tools,
 | Tracking | Mob-only Entity Tracker with highlighting and alerts, plus Explorer's Compass and Nature's Compass integration |
 | HUD and alerts | Prestige quest pins, configurable HUD, whisper alerts and surge countdown integration |
 
-This Lite edition excludes Combat Mode and Aura, nearby player alerts and allies, Scroll Cycle, Core + Synth, equipment presets and Soul Steal toggling. Vanilla lodestone compass integration is also excluded.
-
 ## Installation
 
 1. Install NeoForge for Minecraft 1.21.1.
-2. Obtain the `tensurahelper-lite-1.39.jar` file from a build of this project.
+2. Download [Tensura Helper Lite v1.39](https://github.com/RDAdiopl/Tensura-Helper-Lite/releases/download/v1.39/tensurahelper-lite-1.39.jar).
 3. Place the JAR in the `mods` folder of your Minecraft instance.
 4. Launch the NeoForge client.
 
