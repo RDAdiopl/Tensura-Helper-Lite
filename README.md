@@ -15,9 +15,11 @@ A client-side NeoForge helper for Minecraft **1.21.1**. It adds inventory tools,
 ## Installation
 
 1. Install NeoForge for Minecraft 1.21.1.
-2. Download [Tensura Helper Lite v1.39](https://github.com/RDAdiopl/Tensura-Helper-Lite/releases/download/v1.39/tensurahelper-lite-1.39.jar).
+2. Download [v1.40 (latest)](https://github.com/RDAdiopl/Tensura-Helper-Lite/releases/download/v1.40/tensurahelper-lite-1.40.jar) or [v1.39](https://github.com/RDAdiopl/Tensura-Helper-Lite/releases/download/v1.39/tensurahelper-lite-1.39.jar).
 3. Place the JAR in the `mods` folder of your Minecraft instance.
 4. Launch the NeoForge client.
+
+See the [changelog](CHANGELOG.md) for what changed between versions.
 
 Use automation only where the server rules permit it.
 

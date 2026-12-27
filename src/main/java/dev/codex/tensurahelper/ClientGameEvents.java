@@ -13,6 +13,7 @@ import net.minecraft.commands.Commands;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -165,6 +166,22 @@ public final class ClientGameEvents {
         Screen screen = event.getScreen();
         if (screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen inventoryScreen) {
             PrestigeQuestPins.beginInventoryMoveMode();
+            var minecraft = net.minecraft.client.Minecraft.getInstance();
+            if (minecraft.getWindow().getGuiScale() > 2) {
+                int x = Math.max(2, (screen.width - 110) / 2);
+                int y = Math.max(0, Math.min(screen.height - 38,
+                    inventoryScreen.getGuiTop() + inventoryScreen.getYSize() + 3));
+                event.addListener(Button.builder(Component.literal("TH"), button ->
+                    minecraft.setScreen(new HelperMenuScreen(screen)))
+                    .tooltip(Tooltip.create(Component.literal("Tensura Helper")))
+                    .bounds(x, y, 26, 18).build());
+                event.addListener(Button.builder(Component.literal("QS"), button ->
+                    minecraft.setScreen(new QuickSkillScreen(screen)))
+                    .tooltip(Tooltip.create(Component.literal("Quick Skills")))
+                    .bounds(x, y + 20, 26, 18).build());
+                addPinnedSkillPresetButtons(event, x + 28, y, true);
+                return;
+            }
             int x = Math.max(4, inventoryScreen.getGuiLeft() - 134);
             int y = inventoryScreen.getGuiTop() + 8;
             event.addListener(Button.builder(Component.literal("Tensura Helper ▼"), button ->
@@ -173,7 +190,8 @@ public final class ClientGameEvents {
             event.addListener(Button.builder(Component.literal("Quick Skills"), button ->
                 net.minecraft.client.Minecraft.getInstance().setScreen(new QuickSkillScreen(screen)))
                 .bounds(x, y + 24, 126, 20).build());
-            addPinnedSkillPresetButtons(event, inventoryScreen);
+            addPinnedSkillPresetButtons(event, Math.max(2, inventoryScreen.getGuiLeft() - 90),
+                Math.min(screen.height - 36, inventoryScreen.getGuiTop() + 124), false);
             return;
         }
         if (!screen.getClass().getName().equals("io.github.manasmods.tensura.client.screen.UncraftingScreen")) return;
@@ -193,9 +211,7 @@ public final class ClientGameEvents {
     }
 
     private static void addPinnedSkillPresetButtons(ScreenEvent.Init.Post event,
-                                                    net.minecraft.client.gui.screens.inventory.InventoryScreen screen) {
-        int baseX = Math.max(2, screen.getGuiLeft() - 90);
-        int baseY = Math.min(screen.height - 36, screen.getGuiTop() + 124);
+                                                    int baseX, int baseY, boolean compact) {
         var minecraft = net.minecraft.client.Minecraft.getInstance();
         for (int slot = 0; slot < 6; slot++) {
             final int pinnedSlot = slot;
@@ -207,7 +223,9 @@ public final class ClientGameEvents {
                 if (selected != null && minecraft.player != null) {
                     SkillToggleApi.applyPreset(minecraft.player, SkillToggleApi.catalog(minecraft.player), selected.skills());
                 }
-            }).bounds(baseX + (slot % 3) * 30, baseY + (slot / 3) * 18, 28, 16).build();
+            }).bounds(compact ? baseX + (slot / 2) * 28 : baseX + (slot % 3) * 30,
+                compact ? baseY + (slot % 2) * 20 : baseY + (slot / 3) * 18,
+                compact ? 26 : 28, compact ? 18 : 16).build();
             button.active = slot == 5 ? !SkillToggleProfiles.buffSkills().isEmpty() : preset != null;
             event.addListener(button);
         }

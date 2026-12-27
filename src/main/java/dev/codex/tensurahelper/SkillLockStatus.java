@@ -3,17 +3,17 @@ package dev.codex.tensurahelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.LivingEntity;
 
-import java.lang.reflect.Method;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Reads the live Tensura skill-lock data without relying on localized chat output. */
+/** Reads the lock data used by the installed Skill Lock Menu. */
 public final class SkillLockStatus {
+    private static final String EXTRAS = "org.crypticdev.stextras.storage.STExtarsStorage";
+    private static final String EXTRAS_PLAYER = EXTRAS + "$Player";
     private static final Set<String> LOCKED = new LinkedHashSet<>();
-    private static final String STORAGE_API = "io.github.manasmods.tensura.storage.TensuraStorages";
-    private static final String PLAYER_DATA = "io.github.manasmods.tensura.storage.player.ITensuraPlayer";
-    private static int bonusLocks;
+    private static Integer locksLeft;
+    private static Integer bonusLocks;
 
     private SkillLockStatus() {}
 
@@ -21,37 +21,54 @@ public final class SkillLockStatus {
         refresh(minecraft == null ? null : minecraft.player);
     }
 
+    private static void addIds(Object value) {
+        if (value instanceof Iterable<?> ids)
+            for (Object id : ids) if (id != null) LOCKED.add(String.valueOf(id));
+    }
+
     public static void refresh(LivingEntity player) {
         LOCKED.clear();
-        bonusLocks = 0;
+        locksLeft = null;
+        bonusLocks = null;
         if (player == null) return;
         try {
-            Class<?> api = Class.forName(STORAGE_API);
-            Method getPlayerData = api.getMethod("getPlayerDataFrom", LivingEntity.class);
-            Object data = getPlayerData.invoke(null, player);
-            Class<?> dataType = Class.forName(PLAYER_DATA);
-            bonusLocks = ((Number) dataType.getMethod("getBonusSkillLock").invoke(data)).intValue();
-            Object result = dataType.getMethod("getLockedSkills").invoke(data);
-            if (result instanceof Iterable<?> ids) {
-                for (Object id : ids) if (id != null) LOCKED.add(String.valueOf(id));
-            }
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            Class<?> storage = Class.forName(EXTRAS);
+            Class<?> api = Class.forName(EXTRAS_PLAYER);
+            // These are the same synchronized client lists used by the Skill Lock Menu.
+            if (storage.getMethod("clientPlayer").invoke(null) == null) return;
+            Object normal = api.getMethod("getLockedSkills").invoke(null);
+            Object admin = api.getMethod("getAdminLockedSkills").invoke(null);
+            int used = normal instanceof List<?> list ? list.size() : 0;
+            int level = ((Number) api.getMethod("getSoulGradeLevel").invoke(null)).intValue();
+            int maximum = ((Number) api.getMethod("getMaxLocksForSoulGradeLevel", int.class)
+                .invoke(null, level)).intValue();
+            addIds(normal);
+            addIds(admin);
+            locksLeft = Math.max(0, maximum - used);
+            return;
+        } catch (ClassNotFoundException absent) {
+            // SlimeThroneExtras is optional. Fall back to Tensura's player data.
+        } catch (ReflectiveOperationException | RuntimeException unavailable) {
             LOCKED.clear();
-            bonusLocks = 0;
+            return;
+        }
+        try {
+            Class<?> storage = Class.forName("io.github.manasmods.tensura.storage.TensuraStorages");
+            Object data = storage.getMethod("getPlayerDataFrom", LivingEntity.class).invoke(null, player);
+            Class<?> type = Class.forName("io.github.manasmods.tensura.storage.player.ITensuraPlayer");
+            bonusLocks = ((Number) type.getMethod("getBonusSkillLock").invoke(data)).intValue();
+            addIds(type.getMethod("getLockedSkills").invoke(data));
+        } catch (ReflectiveOperationException | RuntimeException unavailable) {
+            LOCKED.clear();
+            bonusLocks = null;
         }
     }
 
     public static boolean isLocked(String id) { return id != null && LOCKED.contains(id); }
 
-    public static boolean hasLockedSkills() { return !LOCKED.isEmpty(); }
-
-    public static String bonusLabel() { return "Bonus locks: " + bonusLocks; }
-
-    public static boolean categoryHasLocked(List<SkillToggleApi.SkillInfo> skills, String category) {
-        for (SkillToggleApi.SkillInfo skill : skills) {
-            if (isLocked(skill.id()) && ("All skills".equals(category) || "Locked".equals(category)
-                || skill.category().equals(category))) return true;
-        }
-        return false;
+    public static String bonusLabel() {
+        if (locksLeft != null) return "Locks left: " + locksLeft;
+        return "Bonus locks: " + (bonusLocks == null ? "?" : bonusLocks);
     }
+
 }

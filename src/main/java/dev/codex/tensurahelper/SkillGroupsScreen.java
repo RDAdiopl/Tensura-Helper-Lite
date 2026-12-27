@@ -478,7 +478,7 @@ public final class SkillGroupsScreen extends HelperScreen {
         }
         List<String> result = new ArrayList<>();
         result.add("All skills");
-        if (SkillLockStatus.hasLockedSkills() && categoryCount("Locked") > 0) result.add("Locked");
+        result.add("Locked");
         for (String category : CATEGORY_ORDER) {
             if (found.remove(category) && categoryCount(category) > 0) result.add(category);
         }
@@ -568,9 +568,9 @@ public final class SkillGroupsScreen extends HelperScreen {
             boolean selected = category.equals(selectedCategory);
             graphics.fill(innerLeft, y, innerLeft + leftColumn, y + ROW_HEIGHT - 2,
                 selected ? 0xB02B8C88 : 0xA0103040);
-            graphics.drawString(font, category + " (" + categoryCount(category) + ")", innerLeft + 6,
-                y + 4, categoryColor(category), false);
-            if (SkillLockStatus.categoryHasLocked(catalog, category)) drawLockIcon(graphics, innerLeft + leftColumn - 13, y + 4);
+            Component categoryLabel = Component.literal(category + " (" + categoryCount(category) + ")")
+                .withColor(categoryColor(category));
+            graphics.drawString(font, categoryLabel, innerLeft + 6, y + 4, 0xFFFFFFFF, false);
         }
 
         int historyX = innerLeft;
@@ -606,13 +606,11 @@ public final class SkillGroupsScreen extends HelperScreen {
                     .withColor(skill.learned() ? skillColor : 0x8B969C))
                 .append(Component.literal(categoryMarker).withColor(skill.magicNature().equals("S")
                     ? 0xFFBE82FF : 0xFF6DEBFF))
+                .append(Component.literal(SkillLockStatus.isLocked(skill.id()) ? " [Locked]" : "")
+                    .withColor(0xFFD75E))
                 .append(Component.literal(skill.learned() && skill.toggled() ? "  ON" : "")
                     .withColor(0x55FF75));
             int labelX = rightLeft + 5;
-            if (SkillLockStatus.isLocked(skill.id())) {
-                drawLockIcon(graphics, labelX, y + 4);
-                labelX += 12;
-            }
             graphics.drawString(font, label, labelX, y + 4, 0xFFFFFFFF, false);
         }
         if (catalog.isEmpty()) graphics.drawString(font, "Tensura skill registry is unavailable.", rightLeft + 6,
@@ -620,17 +618,8 @@ public final class SkillGroupsScreen extends HelperScreen {
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 
-    private static void drawLockIcon(GuiGraphics graphics, int x, int y) {
-        int gold = 0xFFFFD75E;
-        int shadow = 0xFF553D12;
-        graphics.fill(x + 2, y, x + 7, y + 6, shadow);
-        graphics.fill(x + 3, y + 1, x + 6, y + 5, gold);
-        graphics.fill(x, y + 4, x + 9, y + 10, shadow);
-        graphics.fill(x + 1, y + 5, x + 8, y + 9, gold);
-        graphics.fill(x + 4, y + 6, x + 5, y + 8, shadow);
-    }
-
     private int categoryColor(String category) {
+        if (category.equals("Locked")) return 0xFFFFD75E;
         if (category.equals("Ultimate")) return 0xFFFF5555;
         if (category.equals("Unique")) return 0xFFFF9C45;
         if (category.equals("Extra")) return 0xFFFFD84D;

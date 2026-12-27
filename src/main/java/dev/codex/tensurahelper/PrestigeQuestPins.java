@@ -68,9 +68,17 @@ public final class PrestigeQuestPins {
     public static void onScreenInit(ScreenEvent.Init.Post event) {
         Screen screen = event.getScreen();
         if (!isStatusScreen(screen) || !isAddonLoaded()) return;
-        int width = Math.min(76, Math.max(64, screen.width - 16));
-        int x = clamp((int) (screen.width * 0.68), 4, Math.max(4, screen.width - width - 4));
-        int y = clamp((int) (screen.height * 0.29), 4, Math.max(4, screen.height - 24));
+        int width = 40;
+        // Tensura's status panel is centered and is 256 GUI pixels wide.
+        // Place the button outside it, clear of the tabs on its right.
+        int panelLeft = (screen.width - 256) / 2;
+        int panelTop = (screen.height - 163) / 2;
+        int x = panelLeft - width - 6;
+        int y = Math.max(4, panelTop + 4);
+        if (x < 4) {
+            x = Math.max(4, (screen.width - width) / 2);
+            y = Math.max(4, panelTop - 24);
+        }
         pinButton = Button.builder(pinButtonText(), button -> {
             togglePins(Minecraft.getInstance());
             button.setMessage(pinButtonText());
@@ -83,8 +91,17 @@ public final class PrestigeQuestPins {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || minecraft.screen != null || minecraft.options.hideGui) return;
         drawSoulsCounter(event.getGuiGraphics(), minecraft);
+        drawEpCounter(event.getGuiGraphics(), minecraft);
         if (!ModuleSettings.prestigeInfoPinned) return;
         drawPinnedPanel(event.getGuiGraphics(), minecraft);
+    }
+
+    private static void drawEpCounter(net.minecraft.client.gui.GuiGraphics graphics, Minecraft minecraft) {
+        String text = "EP: " + BaseEpHud.label();
+        int right = minecraft.getWindow().getGuiScaledWidth() / 2 + 46;
+        int x = Math.min(minecraft.getWindow().getGuiScaledWidth() - minecraft.font.width(text) - 4, right);
+        int y = Math.max(4, minecraft.getWindow().getGuiScaledHeight() - 49);
+        graphics.drawString(minecraft.font, text, x, y, 0xFFFFD75E, true);
     }
 
     private static void drawSoulsCounter(net.minecraft.client.gui.GuiGraphics graphics, Minecraft minecraft) {
@@ -95,7 +112,9 @@ public final class PrestigeQuestPins {
             Object value = Class.forName("io.github.manasmods.tensura.storage.ep.IExistence")
                 .getMethod("getSoulPoints").invoke(existence);
             if (value instanceof Number number) {
-                String text = "Souls: " + compactCount(number.longValue());
+                // Tensura's status screen displays soul points as tenths of a soul.
+                double souls = (number.longValue() / 100) / 10.0;
+                String text = "Souls: " + compactCount(souls);
                 int x = Math.max(4, minecraft.getWindow().getGuiScaledWidth() / 2 - 84);
                 int y = Math.max(4, minecraft.getWindow().getGuiScaledHeight() - 49);
                 graphics.drawString(minecraft.font, text, x, y, 0xFF55DDEE, true);
@@ -105,8 +124,7 @@ public final class PrestigeQuestPins {
         }
     }
 
-    private static String compactCount(long value) {
-        if (value < 1_000) return Long.toString(value);
+    private static String compactCount(double value) {
         double scaled = value;
         String suffix = "";
         if (value >= 1_000_000_000) {
@@ -543,7 +561,7 @@ public final class PrestigeQuestPins {
     }
 
     private static Component pinButtonText() {
-        return Component.literal(ModuleSettings.prestigeInfoPinned ? "Unpin Quests" : "Pin Quests");
+        return Component.literal(ModuleSettings.prestigeInfoPinned ? "Unpin" : "Pin");
     }
 
     private static List<String> prestigeHudLines(Minecraft minecraft) {
