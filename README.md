@@ -15,7 +15,7 @@ A client-side NeoForge helper for Minecraft **1.21.1**. It adds inventory tools,
 ## Installation
 
 1. Install NeoForge for Minecraft 1.21.1.
-2. Download [v1.40 (latest)](https://github.com/RDAdiopl/Tensura-Helper-Lite/releases/download/v1.40/tensurahelper-lite-1.40.jar) or [v1.39](https://github.com/RDAdiopl/Tensura-Helper-Lite/releases/download/v1.39/tensurahelper-lite-1.39.jar).
+2. Download [v1.41 (latest)](https://github.com/RDAdiopl/Tensura-Helper-Lite/releases/download/v1.41/tensurahelper-lite-1.41.jar), [v1.40](https://github.com/RDAdiopl/Tensura-Helper-Lite/releases/download/v1.40/tensurahelper-lite-1.40.jar), or [v1.39](https://github.com/RDAdiopl/Tensura-Helper-Lite/releases/download/v1.39/tensurahelper-lite-1.39.jar).
 3. Place the JAR in the `mods` folder of your Minecraft instance.
 4. Launch the NeoForge client.
 
@@ -26,12 +26,14 @@ Use automation only where the server rules permit it.
 ## Getting started
 
 - Open your inventory and select **Tensura Helper**.
-- **Addons** contains Warps, Entity Tracker, Skill Groups, Skills Toggle and Chest Collector. Scroll to see all entries.
-- **Extras** contains Mass Breed, Mass Naming, Bone Meal Spray and Input Repeater settings.
-- **Settings** contains HUD settings, HUD positioning and Surge API setup.
+- **Addons** contains Warps, Entity Tracker, Skill Groups and Skills Toggle.
+- **Extras** contains Mass Breed, Mass Naming, Bone Meal Spray, Input Repeater, Chat Logs, Chaos Dungeon and Buff Reminder. Scroll to see all entries.
+- **Settings** contains HUD settings, HUD positioning, Surge API setup and customizable inventory shortcuts.
 - Auto Decraft and Quick Skills are also available from the inventory screen.
 
 Optional shortcuts are available under **Options → Controls → Tensura Helper**. Bind keys for Mass Naming, Mass Breed, Warps, Entity Tracker, Input Repeater or Chest Collector. These shortcuts have no default key assigned.
+
+Chest Collector is under **Extras → Chaos Dungeon**. It works only inside Chaos Dungeon, along with Auto Potions & Totems, block highlights and automatic Grimoire tracking. With Better Subs installed, use **Advanced** in the subordinate menu to manage its skills.
 
 ### Input Repeater
 

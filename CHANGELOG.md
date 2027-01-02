@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.41
+
+- Added customizable inventory shortcuts and scrolling Addons and Extras menus.
+- Added searchable session chat logs with filters and copy support.
+- Added buff expiration reminders with optional sound and HUD alerts.
+- Added advanced subordinate skill controls with Better Subs, including bindings, modes, and presets.
+- Added Chaos Dungeon tools for automatic potions and totems, door, chest, and redstone lamp highlights, and Grimoire tracking.
+- Moved Chest Collector to **Extras → Chaos Dungeon** and restricted it to that dimension, including when started by a keybind or shortcut.
+- Enabled held toggles for Soul Steal through the existing **Skills Toggle** menu.
+
+[Download v1.41](https://github.com/RDAdiopl/Tensura-Helper-Lite/releases/download/v1.41/tensurahelper-lite-1.41.jar)
+
 ## v1.40
 
 - Added compact **TH**, **QS**, and pinned preset buttons at GUI scales above 2.

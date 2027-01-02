@@ -12,10 +12,6 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
-neoFormRuntime {
-    useEclipseCompiler = true
-}
-
 neoForge {
     version = neo_version
 

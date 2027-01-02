@@ -39,19 +39,12 @@ public final class SkillToggleRules {
         } catch (IOException ignored) {}
     }
 
-    private static boolean isSoulSteal(String id, int mode) {
-        var player = net.minecraft.client.Minecraft.getInstance().player;
-        return modes(player, id).stream().anyMatch(m -> m.index() == mode
-            && m.name().replaceAll("[^A-Za-z]", "").equalsIgnoreCase("SoulSteal"));
-    }
-
     public static boolean isToggle(String id, int mode) {
         load();
-        return TOGGLES.contains(key(id, mode)) && !isSoulSteal(id, mode);
+        return TOGGLES.contains(key(id, mode));
     }
 
     public static void setToggle(String id, int mode, boolean toggle) {
-        if (isSoulSteal(id, mode)) return;
         load();
         if (toggle) TOGGLES.add(key(id, mode));
         else TOGGLES.remove(key(id, mode));

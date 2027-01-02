@@ -4,7 +4,7 @@ license="MIT"
 
 [[mods]]
 modId="tensurahelper"
-version="1.40"
+version="1.41"
 displayName="Tensura Helper Lite"
 description='''Client-side quality of life helpers for Tensura, including prestige quest pins.'''
 

@@ -6,6 +6,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
@@ -49,10 +50,14 @@ public final class ClientGameEvents {
         StartupAbilityRoutine.tick(minecraft);
         BuffAbilityRoutine.tick(minecraft);
         WhisperAlerts.tick(minecraft);
+        DungeonVision.tick(minecraft);
+        AutoConsumables.tick(minecraft);
+        BuffReminder.tick(minecraft);
     }
 
     @SubscribeEvent
     public static void onChatReceived(ClientChatReceivedEvent event) {
+        SessionChatLog.receive(event);
         String message = event.getMessage().getString();
         if (MobNamingAutomation.shouldHideChatMessage(message)) {
             event.setCanceled(true);
@@ -66,6 +71,12 @@ public final class ClientGameEvents {
         } else {
             event.setMessage(decorated);
         }
+    }
+
+    @SubscribeEvent
+    public static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        SessionChatLog.clear();
+        AutoConsumables.reset();
     }
 
     @SubscribeEvent
@@ -161,11 +172,24 @@ public final class ClientGameEvents {
 
     @SubscribeEvent
     public static void onScreenInit(ScreenEvent.Init.Post event) {
+        if (event.getScreen() instanceof ShortcutPositionScreen) return;
         CompassTeleportLink.onScreenInit(event.getScreen());
         PrestigeQuestPins.onScreenInit(event);
         Screen screen = event.getScreen();
+        var subordinate = SubordinateSkillsBridge.target(screen);
+        if (subordinate != null) {
+            int[] position = SubordinateSkillsBridge.menuPosition(screen);
+            if (position != null) {
+                int x = Math.max(2, Math.min(screen.width - 74, position[0] - 74));
+                int y = Math.max(2, position[1] + 19);
+                event.addListener(Button.builder(Component.literal("Advanced"), button ->
+                    net.minecraft.client.Minecraft.getInstance().setScreen(new SubordinateSkillsScreen(screen, subordinate)))
+                    .bounds(x, y, 70, 18).build());
+            }
+        }
         if (screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen inventoryScreen) {
             PrestigeQuestPins.beginInventoryMoveMode();
+            InventoryShortcuts.addButtons(event, inventoryScreen);
             var minecraft = net.minecraft.client.Minecraft.getInstance();
             if (minecraft.getWindow().getGuiScale() > 2) {
                 int x = Math.max(2, (screen.width - 110) / 2);
@@ -241,6 +265,7 @@ public final class ClientGameEvents {
 
     @SubscribeEvent
     public static void onScreenRender(ScreenEvent.Render.Post event) {
+        if (event.getScreen() instanceof ShortcutPositionScreen) return;
         PrestigeQuestPins.renderInventoryOverlay(event);
         EntityTracker.renderInventoryOverlay(event);
         Screen screen = event.getScreen();
@@ -265,11 +290,13 @@ public final class ClientGameEvents {
         PrestigeQuestPins.renderHud(event);
         ModuleStatusHud.render(event);
         EntityTracker.renderHud(event);
+        BuffReminder.render(event);
     }
 
     @SubscribeEvent
     public static void onLevelRender(RenderLevelStageEvent event) {
         EntityTracker.renderWorld(event);
+        DungeonVision.render(event);
     }
 
     public static void refreshToggle() {

@@ -339,7 +339,7 @@ public final class QuickSkillScreen extends HelperScreen {
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 
-    private int categoryColor(String category) {
+    static int categoryColor(String category) {
         return switch (category) {
             case "Ultimate" -> 0xFFFF5555;
             case "Unique" -> 0xFFFF9C45;
@@ -354,7 +354,7 @@ public final class QuickSkillScreen extends HelperScreen {
         };
     }
 
-    private int skillColor(SkillToggleApi.SkillInfo skill) {
+    static int skillColor(SkillToggleApi.SkillInfo skill) {
         if (skill.category().endsWith("Magic") && skill.magicSchool() != null) {
             return switch (skill.magicSchool().toLowerCase(Locale.ROOT)) {
                 case "fire" -> 0xFFFF7043;

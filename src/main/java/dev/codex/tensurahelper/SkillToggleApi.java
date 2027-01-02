@@ -2,6 +2,7 @@ package dev.codex.tensurahelper;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.LivingEntity;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -23,6 +24,10 @@ public final class SkillToggleApi {
                             boolean toggled, boolean resistance, boolean learning, boolean slottable) {}
 
     public static List<SkillInfo> catalog(Player player) {
+        return catalogFor(player);
+    }
+
+    static List<SkillInfo> catalogFor(LivingEntity player) {
         List<SkillInfo> result = new ArrayList<>();
         if (player == null) return result;
         try {
@@ -77,7 +82,7 @@ public final class SkillToggleApi {
         return result;
     }
 
-    private static boolean canBeSlotted(Object skill, Object instance, Player player) {
+    private static boolean canBeSlotted(Object skill, Object instance, LivingEntity player) {
         try {
             Class<?> tensuraSkill = Class.forName("io.github.manasmods.tensura.ability.TensuraSkill");
             Class<?> instanceType = Class.forName("io.github.manasmods.manascore.skill.api.ManasSkillInstance");

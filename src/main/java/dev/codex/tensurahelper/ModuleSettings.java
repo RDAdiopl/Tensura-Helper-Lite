@@ -92,6 +92,8 @@ public final class ModuleSettings {
         if (Files.exists(FILE)) {
             try (var reader = Files.newBufferedReader(FILE)) {
                 properties.load(reader);
+                InventoryShortcuts.load(properties.getProperty("inventoryShortcuts", ""));
+                FeatureSettings.load(properties);
                 autoDecraft = Boolean.parseBoolean(properties.getProperty("autoDecraft", "false"));
                 massNaming = Boolean.parseBoolean(properties.getProperty("massNaming", "false"));
                 bonemealSpray = Boolean.parseBoolean(properties.getProperty("bonemealSpray", "true"));
@@ -146,6 +148,8 @@ public final class ModuleSettings {
 
     public static void save() {
         Properties properties = new Properties();
+        properties.setProperty("inventoryShortcuts", InventoryShortcuts.encode());
+        FeatureSettings.save(properties);
         properties.setProperty("autoDecraft", Boolean.toString(autoDecraft));
         properties.setProperty("massNaming", Boolean.toString(massNaming));
         properties.setProperty("bonemealSpray", Boolean.toString(bonemealSpray));

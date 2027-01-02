@@ -9,224 +9,149 @@ import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Category menu opened from the compact inventory Tensura Helper button. */
+/** Scrollable category menus. */
 public final class HelperMenuScreen extends HelperScreen {
     private enum Page { HOME, ADDONS, EXTRAS, SETTINGS }
-    private static final int ADDON_VISIBLE_ROWS = 4;
-    private static final int ADDON_COUNT = 5;
-
     private final Screen parent;
     private final Page page;
-    private final int addonScrollOffset;
-    private static Button massBreedButton;
-    private static Button massNamingButton;
-    private Button moveHudButton;
+    private int offset;
+    private final List<Button> rows = new ArrayList<>();
+    private int top;
+    private int panelHeight;
 
-    public HelperMenuScreen(Screen parent) {
-        this(parent, Page.HOME, 0);
-    }
-
+    public HelperMenuScreen(Screen parent) { this(parent, Page.HOME); }
     private HelperMenuScreen(Screen parent, Page page) {
-        this(parent, page, 0);
-    }
-
-    private HelperMenuScreen(Screen parent, Page page, int addonScrollOffset) {
         super(Component.literal("Tensura Helper"));
         this.parent = parent;
         this.page = page;
-        this.addonScrollOffset = Math.max(0, addonScrollOffset);
     }
 
-    @Override
-    protected void init() {
-        int center = width / 2;
-        int panelTop = height / 2 - 94;
-        int buttonX = center - 92;
-        int buttonY = panelTop + 43;
+    private List<HelperAction> actions() {
+        return switch (page) {
+            case ADDONS -> List.of(HelperAction.WARPS, HelperAction.TRACKER, HelperAction.GROUPS, HelperAction.SKILLS);
+            case EXTRAS -> List.of(HelperAction.BREED, HelperAction.NAMING,
+                HelperAction.BONE, HelperAction.REPEATER, HelperAction.CHAT,
+                HelperAction.DUNGEON, HelperAction.BUFFS);
+            default -> List.of();
+        };
+    }
+
+    private int visible() { return Math.max(1, Math.min(5, (panelHeight - 80) / 22)); }
+    private String label(HelperAction action) {
+        if (page == Page.EXTRAS && action.isToggle())
+            return action.label + ": " + (action.active() ? "ON" : "OFF");
+        return action.label;
+    }
+
+    @Override protected void init() {
+        panelHeight = Math.min(192, height - 4);
+        top = (height - panelHeight) / 2;
+        rows.clear();
+        int x = width / 2 - 92;
         if (page == Page.HOME) {
-            addPageButton(buttonX, buttonY, "Addons", Page.ADDONS);
-            addPageButton(buttonX, buttonY + 27, "Extras", Page.EXTRAS);
-            addPageButton(buttonX, buttonY + 54, "Settings", Page.SETTINGS);
-        } else {
-            switch (page) {
-                case ADDONS -> addAddons(buttonX, buttonY);
-                case EXTRAS -> addExploit(buttonX, buttonY);
-                case SETTINGS -> addSettings(buttonX, buttonY);
-                default -> { }
+            int y = top + 36;
+            for (Page target : List.of(Page.ADDONS, Page.EXTRAS, Page.SETTINGS)) {
+                String name = target == Page.EXTRAS ? "Extras" : target == Page.ADDONS ? "Addons" : "Settings";
+                addRenderableWidget(Button.builder(Component.literal(name), b -> open(target)).bounds(x, y, 184, 20).build());
+                y += 24;
             }
-            addRenderableWidget(Button.builder(Component.literal("Back"), button -> open(Page.HOME))
-                .bounds(buttonX, panelTop + (page == Page.ADDONS ? 147 : 143), 184, 20).build());
+        } else if (page == Page.SETTINGS) {
+            addRenderableWidget(Button.builder(Component.literal("HUD Settings"), b ->
+                Minecraft.getInstance().setScreen(new PinnedHudSettingsScreen(this))).bounds(x, top + 32, 184, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Move HUD: " + (PrestigeQuestPins.isMoveMode() ? "ON" : "OFF")), b -> {
+                if (ModuleSettings.prestigeInfoPinned) PrestigeQuestPins.setMoveMode(!PrestigeQuestPins.isMoveMode());
+                b.setMessage(Component.literal("Move HUD: " + (PrestigeQuestPins.isMoveMode() ? "ON" : "OFF")));
+            }).bounds(x, top + 56, 184, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Surge API"), b ->
+                Minecraft.getInstance().setScreen(new SurgeApiSettingsScreen(this))).bounds(x, top + 80, 184, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Shortcuts"), b ->
+                Minecraft.getInstance().setScreen(new ShortcutsScreen(this))).bounds(x, top + 104, 184, 20).build());
+        } else {
+            List<HelperAction> actions = actions();
+            offset = Math.min(offset, Math.max(0, actions.size() - visible()));
+            for (int i = offset; i < Math.min(actions.size(), offset + visible()); i++) {
+                HelperAction action = actions.get(i);
+                Button button = Button.builder(Component.literal(label(action)), b -> {
+                    if (page == Page.EXTRAS && action.isToggle()) {
+                        action.toggle();
+                        b.setMessage(Component.literal(label(action)));
+                    } else action.open(this);
+                }).bounds(x, top + 32 + (i - offset) * 22, 184, 20).build();
+                button.active = action.available(Minecraft.getInstance());
+                rows.add(button);
+                addRenderableWidget(button);
+            }
+        }
+        if (page != Page.HOME) addRenderableWidget(Button.builder(Component.literal("Back"), b -> open(Page.HOME))
+            .bounds(x, top + panelHeight - 31, 184, 20).build());
+    }
+
+    private void open(Page dest) {
+        if (dest != Page.SETTINGS) PrestigeQuestPins.setMoveMode(false);
+        Minecraft.getInstance().setScreen(new HelperMenuScreen(parent, dest));
+    }
+
+    @Override public boolean mouseScrolled(double x, double y, double dx, double dy) {
+        if ((page == Page.ADDONS || page == Page.EXTRAS) && dy != 0) {
+            int next = Math.max(0, Math.min(Math.max(0, actions().size() - visible()), offset + (dy < 0 ? 1 : -1)));
+            if (next != offset) {
+                HelperMenuScreen nextScreen = new HelperMenuScreen(parent, page);
+                nextScreen.offset = next;
+                Minecraft.getInstance().setScreen(nextScreen);
+            }
+            return true;
+        }
+        return super.mouseScrolled(x, y, dx, dy);
+    }
+
+    public static void refreshMassNaming() { refreshAction(HelperAction.NAMING); }
+    public static void refreshMassBreed() { refreshAction(HelperAction.BREED); }
+
+    private static void refreshAction(HelperAction action) {
+        if (!(Minecraft.getInstance().screen instanceof HelperMenuScreen menu)) return;
+        int row = menu.actions().indexOf(action) - menu.offset;
+        if (row >= 0 && row < menu.rows.size()) {
+            menu.rows.get(row).setMessage(Component.literal(menu.label(action)));
         }
     }
 
-    private void addPageButton(int x, int y, String label, Page target) {
-        addRenderableWidget(Button.builder(Component.literal(label), button -> open(target))
-            .bounds(x, y, 184, 20).build());
-    }
-
-    private void addAddons(int x, int y) {
-        int rowY = y - 9;
-        List<Button> options = new ArrayList<>();
-        options.add(Button.builder(Component.literal("Warps"), button ->
-            Minecraft.getInstance().setScreen(new WarpsScreen(this)))
-            .bounds(x, rowY, 184, 20).build());
-        options.add(Button.builder(Component.literal("Entity Tracker"), button ->
-            Minecraft.getInstance().setScreen(new EntityTrackerScreen(this)))
-            .bounds(x, rowY, 184, 20).build());
-        options.add(Button.builder(Component.literal("Skill Groups"), button ->
-            Minecraft.getInstance().setScreen(new SkillGroupsScreen(this)))
-            .bounds(x, rowY, 184, 20).build());
-        options.add(Button.builder(Component.literal("Skills Toggle"), button ->
-            Minecraft.getInstance().setScreen(new SkillsToggleScreen(this)))
-            .bounds(x, rowY, 184, 20).build());
-        options.add(Button.builder(Component.literal("Chest Collector"), button ->
-            Minecraft.getInstance().setScreen(new ChestCollectorScreen(this)))
-            .bounds(x, rowY, 184, 20).build());
-
-        int start = Math.min(addonScrollOffset, Math.max(0, options.size() - ADDON_VISIBLE_ROWS));
-        int end = Math.min(options.size(), start + ADDON_VISIBLE_ROWS);
-        for (int i = start; i < end; i++) {
-            Button option = options.get(i);
-            option.setY(rowY + (i - start) * 22);
-            addRenderableWidget(option);
-        }
-    }
-
-
-
-    private void addExploit(int x, int y) {
-        massBreedButton = Button.builder(Component.literal("Mass Breed: " + onOff(ModuleSettings.massBreed)), button -> {
-            ModuleSettings.massBreed = !ModuleSettings.massBreed;
-            if (ModuleSettings.massBreed) AnimalBreeder.start();
-            else AnimalBreeder.stop();
-            ModuleSettings.save();
-            button.setMessage(Component.literal("Mass Breed: " + onOff(ModuleSettings.massBreed)));
-        }).bounds(x, y - 13, 184, 20).build();
-        addRenderableWidget(massBreedButton);
-        massNamingButton = Button.builder(Component.literal("Mass Naming: " + onOff(ModuleSettings.massNaming)), button ->
-            MobNamingAutomation.setEnabled(Minecraft.getInstance(), !ModuleSettings.massNaming)
-        ).bounds(x, y + 9, 184, 20).build();
-        addRenderableWidget(massNamingButton);
-        addRenderableWidget(Button.builder(Component.literal("Bone Meal Spray: " + onOff(ModuleSettings.bonemealSpray)), button -> {
-            ModuleSettings.bonemealSpray = !ModuleSettings.bonemealSpray;
-            ModuleSettings.save();
-            button.setMessage(Component.literal("Bone Meal Spray: " + onOff(ModuleSettings.bonemealSpray)));
-        }).bounds(x, y + 31, 184, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Input Repeater"), button ->
-            Minecraft.getInstance().setScreen(new InputRepeaterSettingsScreen(this)))
-            .bounds(x, y + 53, 184, 20).build());
-
-    }
-
-    private void addSettings(int x, int y) {
-        addRenderableWidget(Button.builder(Component.literal("HUD Settings"), button ->
-            Minecraft.getInstance().setScreen(new PinnedHudSettingsScreen(this)))
-            .bounds(x, y, 184, 20).build());
-        moveHudButton = Button.builder(Component.literal("Move HUD: "
-            + (PrestigeQuestPins.isMoveMode() ? "ON" : "OFF")), button -> {
-                if (!ModuleSettings.prestigeInfoPinned) return;
-                PrestigeQuestPins.setMoveMode(!PrestigeQuestPins.isMoveMode());
-                button.setMessage(Component.literal("Move HUD: "
-                    + (PrestigeQuestPins.isMoveMode() ? "ON" : "OFF")));
-            }).bounds(x, y + 26, 184, 20).build();
-        moveHudButton.active = ModuleSettings.prestigeInfoPinned;
-        addRenderableWidget(moveHudButton);
-        addRenderableWidget(Button.builder(Component.literal("Surge API"), button ->
-            Minecraft.getInstance().setScreen(new SurgeApiSettingsScreen(this)))
-            .bounds(x, y + 52, 184, 20).build());
-    }
-
-    private void open(Page target) {
-        if (target != Page.SETTINGS) PrestigeQuestPins.setMoveMode(false);
-        Minecraft.getInstance().setScreen(new HelperMenuScreen(parent, target));
-    }
-
-    private static String onOff(boolean enabled) {
-        return enabled ? "ON" : "OFF";
-    }
-
-    public static void refreshMassNaming() {
-        if (massNamingButton != null) massNamingButton.setMessage(
-            Component.literal("Mass Naming: " + onOff(ModuleSettings.massNaming)));
-    }
-
-    public static void refreshMassBreed() {
-        if (massBreedButton != null) massBreedButton.setMessage(
-            Component.literal("Mass Breed: " + onOff(ModuleSettings.massBreed)));
-    }
-
-
-
-    @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
-        int center = width / 2;
-        int top = height / 2 - 94;
-        int left = center - 112;
-        graphics.fill(left, top, left + 224, top + 172, 0xD9081828);
-        graphics.fill(left + 2, top + 2, left + 222, top + 25, 0xE0103550);
-        graphics.fill(left, top, left + 224, top + 1, 0xFF32DFFF);
-        graphics.fill(left, top + 171, left + 224, top + 172, 0xFF32DFFF);
-        graphics.fill(left, top, left + 1, top + 172, 0xFF32DFFF);
-        graphics.fill(left + 223, top, left + 224, top + 172, 0xFF32DFFF);
-        String header = switch (page) {
+    @Override public void render(GuiGraphics g, int mx, int my, float partial) {
+        renderBackground(g, mx, my, partial);
+        int left = width / 2 - 112;
+        g.fill(left, top, left + 224, top + panelHeight, 0xD9081828);
+        g.fill(left, top, left + 224, top + 2, 0xFF32DFFF);
+        g.fill(left, top + panelHeight - 2, left + 224, top + panelHeight, 0xFF32DFFF);
+        g.fill(left, top, left + 1, top + panelHeight, 0xFF32DFFF);
+        g.fill(left + 223, top, left + 224, top + panelHeight, 0xFF32DFFF);
+        g.fill(left + 2, top + 2, left + 222, top + 25, 0xE0103550);
+        String title = switch (page) {
             case HOME -> "TENSURA HELPER";
             case ADDONS -> "ADDONS";
             case EXTRAS -> "EXTRAS";
             case SETTINGS -> "SETTINGS";
         };
-        graphics.drawCenteredString(font, header, center, top + 9, 0xFFE5F9FF);
-        if (page == Page.ADDONS && ADDON_COUNT > ADDON_VISIBLE_ROWS) {
-            int first = Math.min(addonScrollOffset, ADDON_COUNT - ADDON_VISIBLE_ROWS) + 1;
-            int last = Math.min(ADDON_COUNT, first + ADDON_VISIBLE_ROWS - 1);
-            graphics.drawCenteredString(font, "Scroll for more  " + first + "–" + last + " / " + ADDON_COUNT,
-                center, top + 128, 0xFF83DFF0);
-        }
-        super.render(graphics, mouseX, mouseY, partialTick);
-        if (page == Page.SETTINGS && PrestigeQuestPins.isMoveMode()) {
-            PrestigeQuestPins.renderMovePreview(graphics, Minecraft.getInstance());
-        }
+        g.drawCenteredString(font, title, width / 2, top + 9, 0xFFE5F9FF);
+        if (actions().size() > visible())
+            g.drawCenteredString(font, "Scroll  " + (offset + 1) + "–" + Math.min(actions().size(), offset + visible())
+                + " / " + actions().size(), width / 2, top + panelHeight - 49, 0xFF83DFF0);
+        super.render(g, mx, my, partial);
+        if (page == Page.SETTINGS && PrestigeQuestPins.isMoveMode())
+            PrestigeQuestPins.renderMovePreview(g, Minecraft.getInstance());
     }
 
-    @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (page == Page.SETTINGS && PrestigeQuestPins.previewMouseClicked(mouseX, mouseY, button)) return true;
-        return super.mouseClicked(mouseX, mouseY, button);
+    @Override public boolean mouseClicked(double x, double y, int button) {
+        if (page == Page.SETTINGS && PrestigeQuestPins.previewMouseClicked(x, y, button)) return true;
+        return super.mouseClicked(x, y, button);
     }
-
-    @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        if (page == Page.SETTINGS && PrestigeQuestPins.previewMouseDragged(mouseX, mouseY, button, width, height)) return true;
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    @Override public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+        if (page == Page.SETTINGS && PrestigeQuestPins.previewMouseDragged(x, y, button, width, height)) return true;
+        return super.mouseDragged(x, y, button, dx, dy);
     }
-
-    @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    @Override public boolean mouseReleased(double x, double y, int button) {
         if (page == Page.SETTINGS && PrestigeQuestPins.previewMouseReleased(button)) return true;
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(x, y, button);
     }
-
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY) {
-        if (page == Page.ADDONS) {
-            int center = width / 2;
-            int panelTop = height / 2 - 94;
-            int buttonX = center - 92;
-            int startY = panelTop + 34;
-            int endY = startY + ADDON_VISIBLE_ROWS * 22;
-            int maxOffset = Math.max(0, ADDON_COUNT - ADDON_VISIBLE_ROWS);
-            int next = Math.max(0, Math.min(maxOffset, addonScrollOffset + (deltaY < 0 ? 1 : -1)));
-            if (mouseX >= buttonX && mouseX <= buttonX + 184 && mouseY >= startY && mouseY <= endY
-                && next != addonScrollOffset) {
-                Minecraft.getInstance().setScreen(new HelperMenuScreen(parent, Page.ADDONS, next));
-                return true;
-            }
-        }
-        return super.mouseScrolled(mouseX, mouseY, deltaX, deltaY);
-    }
-
-    @Override
-    public void onClose() {
+    @Override public void onClose() {
         PrestigeQuestPins.setMoveMode(false);
         Minecraft.getInstance().setScreen(parent);
     }

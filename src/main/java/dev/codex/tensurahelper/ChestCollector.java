@@ -66,6 +66,10 @@ public final class ChestCollector {
     }
 
     public static void toggle(Minecraft minecraft) {
+        if (!enabled && !DungeonAccess.active(minecraft)) {
+            ClientMessages.send(minecraft, "Chest Collector is available only in Chaos Dungeon.");
+            return;
+        }
         enabled = !enabled;
         ClientMessages.send(minecraft, "Chest Collector " + (enabled ? "ON" : "OFF"));
     }
@@ -76,7 +80,8 @@ public final class ChestCollector {
             reset();
             return;
         }
-        if (!enabled) {
+        if (!enabled || !DungeonAccess.active(minecraft)) {
+            enabled = false;
             if (activeMenu != null && minecraft.player.containerMenu == activeMenu) minecraft.player.closeContainer();
             reset();
             return;
@@ -151,7 +156,7 @@ public final class ChestCollector {
     /** The client assigns containerMenu before firing the screen opening event. */
     public static boolean suppressScreen(Screen screen) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (!enabled || openDeadline == 0 || ticks >= openDeadline || minecraft.player == null
+        if (!enabled || !DungeonAccess.active(minecraft) || openDeadline == 0 || ticks >= openDeadline
             || !(screen instanceof MenuAccess<?> container)
             || minecraft.player.containerMenu != container.getMenu()
             || container.getMenu() == minecraft.player.inventoryMenu) return false;

@@ -17,6 +17,12 @@ public final class ChestCollectorScreen extends HelperScreen {
     }
 
     @Override
+    public void tick() {
+        if (!DungeonAccess.active(Minecraft.getInstance())) onClose();
+        else super.tick();
+    }
+
+    @Override
     protected void init() {
         int x = width / 2;
         int y = height / 2;

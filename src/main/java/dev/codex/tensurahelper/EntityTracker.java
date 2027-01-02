@@ -44,6 +44,7 @@ public final class EntityTracker {
     private static double dragOffsetX;
     private static double dragOffsetY;
     private static int refreshTicks;
+    private static boolean autoGrimoire;
     private static Method setSharedFlag;
     private static int lastAlertMode = -1;
     private static boolean oneTimeAlertPlayed;
@@ -55,6 +56,7 @@ public final class EntityTracker {
 
     public static void tick(Minecraft minecraft) {
         if (minecraft.player == null || minecraft.level == null) {
+            autoGrimoire = false;
             nearestTargets.clear();
             nearestEntities.clear();
             restoreHighlights();
@@ -68,15 +70,18 @@ public final class EntityTracker {
             setPosition(mouseX - dragOffsetX * scale, mouseY - dragOffsetY * scale,
                 window.getGuiScaledWidth(), window.getGuiScaledHeight());
         }
-        if (++refreshTicks < 10) return;
+        boolean trackGrimoire = tracksDungeonGrimoire(minecraft);
+        if (++refreshTicks < 10 && autoGrimoire == trackGrimoire) return;
+        autoGrimoire = trackGrimoire;
         refreshTicks = 0;
         nearestTargets.clear();
         nearestEntities.clear();
-        if (ModuleSettings.trackedEntityIds.isEmpty()) {
+        Set<String> tracked = new HashSet<>(ModuleSettings.trackedEntityIds);
+        if (trackGrimoire) tracked.add(DungeonVision.DEATH_TOME);
+        if (tracked.isEmpty()) {
             restoreHighlights();
             return;
         }
-        Set<String> tracked = new HashSet<>(ModuleSettings.trackedEntityIds);
         Map<Integer, LivingEntity> nextHighlights = new HashMap<>();
         double radius = trackingRadius(minecraft);
         for (LivingEntity entity : minecraft.level.getEntitiesOfClass(LivingEntity.class,
@@ -368,7 +373,19 @@ public final class EntityTracker {
     }
 
     private static List<String> visibleTrackedIds() {
-        return ModuleSettings.trackedEntityIds.stream().filter(nearestTargets::containsKey).toList();
+        List<String> visible = new ArrayList<>();
+        for (String id : ModuleSettings.trackedEntityIds) {
+            if (nearestTargets.containsKey(id)) visible.add(id);
+        }
+        if (tracksDungeonGrimoire(Minecraft.getInstance())
+            && nearestTargets.containsKey(DungeonVision.DEATH_TOME) && !visible.contains(DungeonVision.DEATH_TOME)) {
+            visible.add(DungeonVision.DEATH_TOME);
+        }
+        return visible;
+    }
+
+    private static boolean tracksDungeonGrimoire(Minecraft minecraft) {
+        return FeatureSettings.deathTome && DungeonAccess.active(minecraft);
     }
 
     private static int hudWidth(Minecraft minecraft) {
